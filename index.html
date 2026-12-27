@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BINARYSPECTER — Ultimate Command Center</title>
+<meta name="description" content="BINARYSPECTER Ultimate Command Center v1.0 — Software Engineering, AI Development and Defensive Cybersecurity.">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 14px 40px;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: radial-gradient(700px 400px at 10% 0%, rgba(79,140,255,.28), transparent 62%),
+                radial-gradient(700px 420px at 95% 0%, rgba(155,92,255,.30), transparent 62%),
+                linear-gradient(160deg, #05081a, #0b1030 55%, #150a2e);
+    min-height: 100vh;
+  }
+  .bs { max-width: 980px; margin: 0 auto; --txt:#f4f6ff; --mut:#a7b0d8; --blu:#4f8cff; --pur:#9b5cff; --brd:rgba(255,255,255,.14); --glass:rgba(255,255,255,.06); color:var(--txt);
+    background:radial-gradient(520px 300px at 0% 0%,rgba(79,140,255,.32),transparent 62%),radial-gradient(520px 320px at 100% 0%,rgba(155,92,255,.36),transparent 62%),linear-gradient(160deg,#070b1f,#0b1030 52%,#150a2e);
+    border:1px solid var(--brd); border-radius:26px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,.5); }
+  .top{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+  .brand{display:flex;gap:12px;align-items:center}
+  .orb{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,var(--blu),var(--pur));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;box-shadow:0 10px 28px rgba(120,90,255,.55);flex:none}
+  h1{font-size:22px;letter-spacing:.5px;margin:0;line-height:1.1}
+  h1 span{background:linear-gradient(90deg,#7db4ff,#c084fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{color:#c084fc;font-size:12px;margin-top:3px}
+  .sub{color:var(--mut);font-size:12px;margin-top:12px;line-height:1.6}
+  .badge{border:1px solid var(--brd);background:var(--glass);color:#dbe7ff;border-radius:999px;padding:7px 12px;font-size:11px;font-weight:700;white-space:nowrap}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399;margin-right:7px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:16px 0}
+  .stat{background:var(--glass);border:1px solid var(--brd);border-radius:18px;padding:12px}
+  .stat b{font-size:20px;display:block}
+  .stat small{color:var(--mut);font-size:10px;letter-spacing:1.2px;font-weight:700}
+  input{width:100%;background:rgba(255,255,255,.07);border:1px solid var(--brd);color:var(--txt);border-radius:16px;padding:13px 14px;font:inherit;font-size:13px;outline:none}
+  input::placeholder{color:#8b96c4}
+  input:focus{border-color:rgba(155,92,255,.85);box-shadow:0 0 0 3px rgba(155,92,255,.22)}
+  .cmds{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+  button{font:inherit;cursor:pointer}
+  .cmd{background:var(--glass);border:1px solid var(--brd);color:#c9d8ff;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:650}
+  .cmd.on{background:linear-gradient(90deg,var(--blu),var(--pur));color:#fff;border-color:transparent}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .mod{text-align:left;background:var(--glass);border:1px solid var(--brd);border-radius:18px;padding:13px;color:var(--txt);min-height:88px}
+  .mod:hover{border-color:rgba(160,140,255,.8)}
+  .mod.on{background:linear-gradient(150deg,rgba(79,140,255,.28),rgba(155,92,255,.30));border-color:rgba(192,132,252,.9)}
+  .mod b{font-size:13px;display:block;margin-top:3px;line-height:1.3}
+  .mod small{color:var(--mut);font-size:11px;line-height:1.45;display:block;margin-top:5px}
+  .num{color:#93b8ff;font-size:10px;letter-spacing:1.4px;font-weight:800}
+  .detail{margin-top:14px;background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.04));border:1px solid var(--brd);border-radius:22px;padding:16px}
+  .detail h2{margin:0 0 6px;font-size:17px}
+  .detail p{margin:0;color:var(--mut);font-size:12.5px;line-height:1.65}
+  .prompt{margin-top:11px;background:rgba(4,8,28,.68);border:1px solid var(--brd);border-radius:14px;padding:11px;font-size:12px;color:#a9c8ff;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .act{background:linear-gradient(90deg,var(--blu),var(--pur));color:#fff;border:0;border-radius:13px;padding:10px 14px;font-size:12px;font-weight:800}
+  .act2{background:rgba(255,255,255,.09);color:#e6dcff;border:1px solid rgba(192,132,252,.55);border-radius:13px;padding:10px 14px;font-size:12px;font-weight:750}
+  .act3{background:transparent;color:#fda4af;border:1px solid rgba(253,164,175,.45);border-radius:13px;padding:10px 14px;font-size:12px}
+  .proj{margin-top:10px;font-size:12px;color:var(--mut);line-height:1.7}
+  .proj span{color:var(--txt);font-weight:700}
+  .empty{grid-column:1/-1;color:var(--mut);font-size:12px;padding:16px;border:1px dashed var(--brd);border-radius:16px;text-align:center}
+  @media(max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:18px}.bs{padding:15px}}
+</style>
+</head>
+<body>
+<div class="bs">
+  <div class="top">
+    <div class="brand"><div class="orb">B9</div><div><h1>BINARY<span>SPECTER</span></h1><div class="tag">Seen in binary. Feared in silence.</div></div></div>
+    <div class="badge"><span class="dot"></span>SYSTEM ONLINE</div>
+  </div>
+  <div class="sub">ULTIMATE COMMAND CENTER v1.0 · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
+  <div class="stats">
+    <div class="stat"><b>19</b><small>MODULES</small></div>
+    <div class="stat"><b>10</b><small>COMMANDS</small></div>
+    <div class="stat"><b id="pcount">0</b><small>MY PROJECTS</small></div>
+    <div class="stat"><b>1.0</b><small>VERSION</small></div>
+  </div>
+  <input id="q" type="search" placeholder="Search modules... e.g. api, security, website, database" aria-label="Search modules">
+  <div class="cmds" id="cmds"></div>
+  <div class="grid" id="grid"></div>
+  <div class="detail" id="detail"></div>
+</div>
+<script>
+const M = [
+["Dashboard","System overview, project stats, quick actions, version & status.","/status — show my dashboard aur next best action batao"],
+["Command Directory","/help /menu /code /debug /explain /optimize /review /build /status /reset","/help — saare commands examples ke saath samjhao"],
+["Code Lab","Python, JavaScript, HTML, CSS, C#, Unity, Android, APIs & architecture.","/code Python mein beginner-friendly complete project banao: "],
+["AI Developer Studio","Code generation, bug analysis, refactoring, docs & test generation.","/debug — ye error fix karo aur wajah bhi samjhao: "],
+["API Studio","REST APIs, FastAPI, endpoints, JSON, auth, testing & docs.","/build FastAPI REST API with auth, files aur run steps"],
+["Website Builder","Responsive websites, landing pages, admin dashboards, frontend.","/build responsive landing page — complete HTML/CSS/JS do"],
+["App Architect","Android concepts, web apps, project structure & planning.","/explain — is app ka architecture aur folder structure plan karo: "],
+["Database Studio","Schema design, SQL, data models, validation & backup planning.","/build — is project ke liye database schema + SQL banao: "],
+["Cybersecurity Center","Secure coding, permissions, input validation, dependency audit, privacy. Authorized labs only.","/review — mere code ka defensive security audit karo"],
+["Network Lab","Networking, HTTP, DNS, ports, diagnostics & safe simulations.","/explain DNS aur HTTP beginner style mein, example ke saath"],
+["Terminal Simulator","Safe educational command demos. Real execution ka claim nahi.","/explain — ye terminal command kya karti hai: "],
+["Testing Center","Unit tests, API tests, debugging & QA checklists.","/build — is code ke unit tests aur QA checklist banao"],
+["Performance Lab","Optimization, profiling concepts & scalability reviews.","/optimize — is code ko fast karo, pehle aur baad ka farq batao"],
+["DevOps Center","Git, GitHub, deployment, CI/CD & environment config.","/explain — GitHub par project push karne ke exact steps do"],
+["Cloud Deployment","Free-tier hosting, deploy steps & billing warnings.","/build — free hosting par deploy plan do, billing risk clear batao"],
+["Project Manager","Project files, milestones, architecture & progress tracking.","/status — mere project ka milestone plan aur next step do"],
+["Documentation Center","README, API docs, installation guides & changelogs.","/build — professional README banao is project ke liye: "],
+["Settings","Theme, preferences, reset & interface options.","/reset — preferences reset karke fresh start karo"],
+["About","BINARYSPECTER branding, team identity & version.","/menu — BINARYSPECTER team aur modules batao"]
+];
+const C = ["/help","/menu","/code","/debug","/explain","/optimize","/review","/build","/status","/reset"];
+// Outside Muse, projects are saved in this browser (localStorage). Nothing is sent anywhere.
+let state = { sel: 0, cmd: "/menu", projects: [] };
+try { const saved = JSON.parse(localStorage.getItem("binaryspecter") || "null"); if (saved) state = Object.assign(state, saved); } catch (e) {}
+function save() { try { localStorage.setItem("binaryspecter", JSON.stringify(state)); } catch (e) {} }
+const grid = document.getElementById("grid"), detail = document.getElementById("detail"),
+      cmds = document.getElementById("cmds"), q = document.getElementById("q");
+const esc = t => t.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function copy(t, btn) {
+  const done = () => { if (btn) { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1400); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(done);
+  else { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e) {} ta.remove(); done(); }
+}
+function renderCmds() {
+  cmds.innerHTML = C.map(c => `<button class="cmd${state.cmd===c?" on":""}" data-c="${c}">${c}</button>`).join("");
+  cmds.querySelectorAll("button").forEach(b => b.onclick = () => { state.cmd = b.dataset.c; save(); renderCmds(); copy(state.cmd, b); });
+}
+function renderGrid() {
+  const term = (q.value || "").toLowerCase().trim();
+  let html = "";
+  M.forEach((m, i) => {
+    if (term && (m[0] + " " + m[1]).toLowerCase().indexOf(term) < 0) return;
+    html += `<button class="mod${state.sel===i?" on":""}" data-i="${i}"><span class="num">MOD ${String(i+1).padStart(2,"0")}</span><b>${esc(m[0])}</b><small>${esc(m[1])}</small></button>`;
+  });
+  grid.innerHTML = html || '<div class="empty">Koi module nahi mila. Search clear karo ya /help use karo.</div>';
+  grid.querySelectorAll(".mod").forEach(b => b.onclick = () => { state.sel = +b.dataset.i; save(); renderGrid(); renderDetail(); });
+}
+function renderDetail() {
+  const m = M[state.sel] || M[0], prompt = m[2];
+  document.getElementById("pcount").textContent = (state.projects || []).length;
+  detail.innerHTML = `<h2>${esc(m[0])}</h2><p>${esc(m[1])}</p><div class="prompt">${esc(prompt)}</div>
+    <div class="row"><button class="act" id="cp">Copy Prompt</button><button class="act2" id="add">+ Add as Project</button><button class="act3" id="rst">Reset</button></div>
+    <div class="proj">${(state.projects && state.projects.length)
+      ? "<span>My Projects:</span><br>" + state.projects.map((p,i) => (i+1) + ". " + esc(p)).join("<br>")
+      : "Abhi koi project add nahi. Module select karke '+ Add as Project' dabao."}</div>
+    <p style="margin-top:8px">Next step: prompt copy karke apne AI assistant ko bhejo, apni detail add karo. Secrets kabhi frontend mein nahi, security sirf authorized systems par.</p>`;
+  document.getElementById("cp").onclick = function () { copy(prompt, this); };
+  document.getElementById("add").onclick = () => { state.projects = state.projects || []; if (!state.projects.includes(m[0])) state.projects.push(m[0]); save(); renderDetail(); };
+  document.getElementById("rst").onclick = () => { state = { sel: 0, cmd: "/menu", projects: [] }; q.value = ""; save(); renderCmds(); renderGrid(); renderDetail(); };
+}
+q.addEventListener("input", renderGrid);
+renderCmds(); renderGrid(); renderDetail();
+</script>
+</body>
+</html>
