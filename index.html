@@ -57,6 +57,16 @@
   .proj span{color:var(--txt);font-weight:700}
   .empty{grid-column:1/-1;color:var(--mut);font-size:12px;padding:16px;border:1px dashed var(--brd);border-radius:16px;text-align:center}
   @media(max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:18px}.bs{padding:15px}}
+
+  .work{margin-top:14px;background:linear-gradient(150deg,rgba(79,140,255,.14),rgba(155,92,255,.10));border:1px solid rgba(160,140,255,.5);border-radius:22px;padding:16px}
+  .work h2{margin:0 0 4px;font-size:17px}
+  .work .hint{color:var(--mut);font-size:12.5px;line-height:1.6;margin:0 0 11px}
+  textarea{width:100%;background:rgba(4,8,28,.65);border:1px solid var(--brd);color:var(--txt);border-radius:14px;padding:12px;font:inherit;font-size:13px;outline:none;resize:vertical}
+  textarea:focus{border-color:rgba(155,92,255,.85)}
+  .out{margin-top:12px;background:#04081c;border:1px solid var(--brd);border-radius:14px;padding:13px;font-size:12.5px;line-height:1.65;color:#dbe7ff;white-space:pre-wrap;word-break:break-word;max-height:460px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .keyrow input{flex:1;min-width:200px}
+  .aistatus{font-size:11.5px;color:var(--mut);margin-top:8px}
 </style>
 </head>
 <body>
@@ -65,7 +75,7 @@
     <div class="brand"><div class="orb">B9</div><div><h1>BINARY<span>SPECTER</span></h1><div class="tag">Seen in binary. Feared in silence.</div></div></div>
     <div class="badge"><span class="dot"></span>SYSTEM ONLINE</div>
   </div>
-  <div class="sub">ULTIMATE COMMAND CENTER v1.0 · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
+  <div class="sub">ULTIMATE COMMAND CENTER v1.1 — tools + AI chat · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
   <div class="stats">
     <div class="stat"><b>19</b><small>MODULES</small></div>
     <div class="stat"><b>10</b><small>COMMANDS</small></div>
@@ -76,6 +86,23 @@
   <div class="cmds" id="cmds"></div>
   <div class="grid" id="grid"></div>
   <div class="detail" id="detail"></div>
+  <div class="work" id="work">
+    <h2 id="workTitle">Workspace</h2>
+    <p class="hint" id="workHint"></p>
+    <textarea id="toolInput" rows="4" placeholder="Yahan likho..."></textarea>
+    <div class="row">
+      <button class="act" id="runTool">Run Tool</button>
+      <button class="act2" id="askAI">Ask AI</button>
+      <button class="act2" id="copyOut">Copy Output</button>
+    </div>
+    <div class="out" id="toolOut">Module ya command par click karo, phir yahan likh kar Run Tool ya Ask AI dabao. Offline tools bina key ke chalte hain.</div>
+    <div class="keyrow">
+      <input id="groqKey" type="password" placeholder="Groq API key (sirf tumhare browser mein save hogi)" autocomplete="off">
+      <button class="act2" id="saveKey">Save Key</button>
+      <button class="act3" id="removeKey">Remove</button>
+    </div>
+    <div class="aistatus" id="aiStatus"></div>
+  </div>
 </div>
 <script>
 const M = [
@@ -114,7 +141,7 @@ function copy(t, btn) {
 }
 function renderCmds() {
   cmds.innerHTML = C.map(c => `<button class="cmd${state.cmd===c?" on":""}" data-c="${c}">${c}</button>`).join("");
-  cmds.querySelectorAll("button").forEach(b => b.onclick = () => { state.cmd = b.dataset.c; save(); renderCmds(); copy(state.cmd, b); });
+  cmds.querySelectorAll("button").forEach(b => b.onclick = () => runCommand(b.dataset.c));
 }
 function renderGrid() {
   const term = (q.value || "").toLowerCase().trim();
@@ -124,7 +151,7 @@ function renderGrid() {
     html += `<button class="mod${state.sel===i?" on":""}" data-i="${i}"><span class="num">MOD ${String(i+1).padStart(2,"0")}</span><b>${esc(m[0])}</b><small>${esc(m[1])}</small></button>`;
   });
   grid.innerHTML = html || '<div class="empty">Koi module nahi mila. Search clear karo ya /help use karo.</div>';
-  grid.querySelectorAll(".mod").forEach(b => b.onclick = () => { state.sel = +b.dataset.i; save(); renderGrid(); renderDetail(); });
+  grid.querySelectorAll(".mod").forEach(b => b.onclick = () => { state.sel = +b.dataset.i; save(); renderGrid(); renderDetail(); updateWork(); document.getElementById("work").scrollIntoView({behavior:"smooth", block:"nearest"}); });
 }
 function renderDetail() {
   const m = M[state.sel] || M[0], prompt = m[2];
@@ -139,6 +166,194 @@ function renderDetail() {
   document.getElementById("add").onclick = () => { state.projects = state.projects || []; if (!state.projects.includes(m[0])) state.projects.push(m[0]); save(); renderDetail(); };
   document.getElementById("rst").onclick = () => { state = { sel: 0, cmd: "/menu", projects: [] }; q.value = ""; save(); renderCmds(); renderGrid(); renderDetail(); };
 }
+
+// ---------- Workspace: offline tools + AI chat ----------
+const HINTS = [
+ "Status dekhne ke liye Run Tool dabao.",
+ "Saare commands dekhne ke liye Run Tool dabao.",
+ "Likho: calculator / todo / password — ready code milega. Ya apna topic likh kar Ask AI.",
+ "Apna sawal ya code likho, Ask AI dabao (key chahiye). Bina key ke Run Tool checklist dega.",
+ "Resource ka naam likho (maslan: users) — FastAPI code milega. JSON paste karo to format/check hoga.",
+ "Business ka naam likho — landing page ka HTML code milega.",
+ "App ka idea likho — architecture plan milega.",
+ "Table aur fields likho, maslan: users: name, email, age — SQL schema milega.",
+ "Password likho to strength check hoga. Khali chhoro to strong password generate hoga.",
+ "IP/CIDR likho, maslan 192.168.1.10/24 — subnet calculate hoga. Ya likho: dns / http / ports.",
+ "Safe command likho: help, ls, pwd, whoami, date, echo hello. Ye sirf simulation hai.",
+ "Function ka naam likho — unit test template + QA checklist milegi.",
+ "Apna code paste karo — basic performance check hoga.",
+ "Run Tool dabao — Git cheat sheet + .gitignore milega.",
+ "Run Tool dabao — free deployment checklist milegi.",
+ "Project ka naam likho — milestone plan bane ga aur project save ho jayega.",
+ "Project ka naam aur ek line description likho — README bane ga.",
+ "Neeche apni Groq API key save karo. Key sirf is browser mein rehti hai, code mein nahi.",
+ "Run Tool dabao — BINARYSPECTER ke baare mein maloomat milegi."
+];
+const $ = id => document.getElementById(id);
+function out(t) { $("toolOut").textContent = t; }
+function updateWork() {
+  $("workTitle").textContent = "Workspace — " + M[state.sel][0] + "  ·  " + state.cmd;
+  $("workHint").textContent = HINTS[state.sel];
+  const hasKey = !!localStorage.getItem("bs_groq_key");
+  $("aiStatus").textContent = hasKey
+    ? "AI: key saved hai is browser mein. Ask AI chalega."
+    : "AI: key nahi hai. Offline tools chalenge; AI chat ke liye neeche apni free Groq key save karo (console.groq.com se milti hai). Key chat mein kabhi mat bhejna.";
+}
+function genPassword(len) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";
+  const arr = new Uint32Array(len); crypto.getRandomValues(arr);
+  return Array.from(arr, n => chars[n % chars.length]).join("");
+}
+function subnetCalc(text) {
+  const m = text.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+  if (!m) return null;
+  const oct = m.slice(1,5).map(Number), cidr = Number(m[5]);
+  if (oct.some(o => o > 255) || cidr > 32) return "IP ya CIDR ghalat hai. Misal: 192.168.1.10/24";
+  const ip = ((oct[0]<<24)>>>0) + (oct[1]<<16) + (oct[2]<<8) + oct[3];
+  const mask = cidr === 0 ? 0 : (0xFFFFFFFF << (32-cidr)) >>> 0;
+  const net = (ip & mask) >>> 0, bc = (net | (~mask >>> 0)) >>> 0;
+  const fmt = n => [24,16,8,0].map(s => (n>>>s)&255).join(".");
+  const hosts = cidr >= 31 ? 0 : Math.pow(2, 32-cidr) - 2;
+  return `IP: ${fmt(ip)}/${cidr}\nSubnet mask: ${fmt(mask)}\nNetwork: ${fmt(net)}\nBroadcast: ${fmt(bc)}\nUsable hosts: ${hosts}\nRange: ${cidr<31 ? fmt(net+1)+" – "+fmt(bc-1) : "point-to-point / host route"}`;
+}
+function runTool() {
+  const text = $("toolInput").value.trim(), low = text.toLowerCase(), i = state.sel;
+  if (i === 0) return out(`BINARYSPECTER STATUS\nModules: 19 · Commands: 10 · Version: 1.0\nSaved projects: ${(state.projects||[]).length}${state.projects&&state.projects.length ? "\n" + state.projects.map((p,n)=>(n+1)+". "+p).join("\n") : ""}\nAI key: ${localStorage.getItem("bs_groq_key") ? "saved" : "not saved"}\nNext best action: Code Lab mein pehla chhota project banao.`);
+  if (i === 1) return out("COMMANDS\n/help — madad\n/menu — modules list\n/code — code banao\n/debug — error fix karo\n/explain — samjhao\n/optimize — fast karo\n/review — code check karo\n/build — poora project/plan banao\n/status — system status\n/reset — sab reset\n\nCommand par click karo, phir Workspace mein likh kar Ask AI ya Run Tool dabao.");
+  if (i === 2) {
+    if (low.includes("password")) return out("# Python password generator\nimport secrets, string\nchars = string.ascii_letters + string.digits + '!@#$%^&*'\npassword = ''.join(secrets.choice(chars) for _ in range(16))\nprint(password)\n\nRun: py password.py");
+    if (low.includes("todo")) return out("# Python to-do list\ntasks = []\nwhile True:\n    print('\\n1) Add  2) Show  3) Done  4) Exit')\n    choice = input('Choose: ')\n    if choice == '1': tasks.append(input('Task: '))\n    elif choice == '2':\n        for n, t in enumerate(tasks, 1): print(n, t)\n    elif choice == '3':\n        n = int(input('Task number: ')); tasks.pop(n-1)\n    elif choice == '4': break\n\nRun: py todo.py");
+    return out("# Python calculator\nwhile True:\n    expr = input('Expression (ya q): ')\n    if expr.lower() == 'q': break\n    try:\n        print('=', eval(expr, {'__builtins__': {}}, {}))\n    except Exception:\n        print('Ghalat expression hai.')\n\nMisal: 12*8+5\nRun: py calculator.py\n\nKisi aur topic ka code chahiye to Ask AI use karo.");
+  }
+  if (i === 3) return out("AI DEVELOPER STUDIO\nApna sawal/code upar likho aur Ask AI dabao.\nBina key ke checklist:\n1) Error ka exact message copy karo\n2) Batao kya hona chahiye tha, kya hua\n3) Chhota sa code hissa bhejo jahan masla hai\n4) Ek waqt mein ek hi change test karo");
+  if (i === 4) {
+    if (text.startsWith("{") || text.startsWith("[")) {
+      try { return out("JSON sahi hai. Formatted:\n" + JSON.stringify(JSON.parse(text), null, 2)); }
+      catch (e) { return out("JSON ghalat hai: " + e.message); }
+    }
+    const r = (text || "users").toLowerCase().replace(/[^a-z0-9_]/g, "") || "users";
+    return out(`# FastAPI — ${r} API\n# Install: py -m pip install fastapi uvicorn\n# Run: py -m uvicorn main:app --reload\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\nitems = []\n\nclass Item(BaseModel):\n    name: str\n\n@app.get("/${r}")\ndef list_items():\n    return items\n\n@app.post("/${r}")\ndef create_item(item: Item):\n    items.append(item)\n    return item\n\nDocs: http://127.0.0.1:8000/docs`);
+  }
+  if (i === 5) {
+    const name = text || "My Business";
+    return out(`<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${name}</title>\n<style>body{font-family:system-ui;margin:0;background:#0b1030;color:#fff;text-align:center;padding:60px 20px}button{background:linear-gradient(90deg,#4f8cff,#9b5cff);color:#fff;border:0;padding:14px 28px;border-radius:12px;font-weight:700}</style>\n</head>\n<body>\n<h1>${name}</h1>\n<p>Welcome — yahan apni ek line ki promise likho.</p>\n<button>Contact Us</button>\n</body>\n</html>\n\nIsay index.html naam se save karke browser mein kholo.`);
+  }
+  if (i === 6) return out(`APP PLAN — ${text || "tumhara idea"}\n\nScreens: Home, Detail, Profile, Settings\nData: users, items, settings\nFolders:\n  src/  (screens + components)\n  src/api/  (server se baat)\n  assets/  (images)\nPehla version (MVP): sirf 1 main feature, login baad mein.\nTest: phone size par har screen check karo.`);
+  if (i === 7) {
+    const parts = text.split(":");
+    const table = (parts[0] || "users").trim().toLowerCase().replace(/[^a-z0-9_]/g, "") || "users";
+    const fields = (parts[1] || "name, email").split(",").map(f => f.trim().toLowerCase().replace(/[^a-z0-9_]/g, "")).filter(Boolean);
+    const cols = fields.map(f => `  ${f} TEXT`).join(",\n");
+    return out(`CREATE TABLE ${table} (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n${cols},\n  created_at TEXT DEFAULT CURRENT_TIMESTAMP\n);\n\nINSERT INTO ${table} (${fields.join(", ")}) VALUES (${fields.map(() => "?").join(", ")});\nSELECT * FROM ${table};`);
+  }
+  if (i === 8) {
+    if (!text) return out("Strong password (16 chars):\n" + genPassword(16) + "\n\nHar account ke liye alag password rakho, password manager mein save karo.");
+    let score = 0;
+    if (text.length >= 8) score++; if (text.length >= 12) score++;
+    if (/[a-z]/.test(text) && /[A-Z]/.test(text)) score++;
+    if (/\d/.test(text)) score++; if (/[^A-Za-z0-9]/.test(text)) score++;
+    const label = ["Bohat kamzor","Kamzor","Theek hai","Acha","Mazboot","Bohat mazboot"][score];
+    return out(`Password strength: ${label} (${score}/5)\nLength: ${text.length}\nTips: 12+ chars, bare+chhote letters, number, symbol. Har site par alag password.\nNote: ye check sirf tumhare browser mein hua, password kahin bheja nahi gaya.`);
+  }
+  if (i === 9) {
+    const sub = subnetCalc(text);
+    if (sub) return out(sub);
+    if (low.includes("dns")) return out("DNS: website ke naam (google.com) ko IP address mein badalta hai — internet ki phone book samjho.");
+    if (low.includes("http")) return out("HTTP: browser aur server ki guftagu ka tareeqa. HTTPS usi ka encrypted (mehfooz) version hai. Port 80 = HTTP, 443 = HTTPS.");
+    if (low.includes("port")) return out("Mashhoor ports:\n80 HTTP · 443 HTTPS · 22 SSH · 53 DNS · 3306 MySQL · 5432 PostgreSQL");
+    return out("IP/CIDR likho, maslan 192.168.1.10/24 — ya likho: dns / http / ports");
+  }
+  if (i === 10) {
+    const cmd = low.split(/\s+/)[0];
+    if (cmd === "help") return out("Safe simulated commands: help, ls, pwd, whoami, date, echo <text>, clear\nYe asal system commands nahi chala raha — sirf seekhne ke liye simulation hai.");
+    if (cmd === "ls") return out("index.html  README.md  projects/");
+    if (cmd === "pwd") return out("/home/binaryspecter");
+    if (cmd === "whoami") return out("binaryspecter9");
+    if (cmd === "date") return out(new Date().toString());
+    if (cmd === "echo") return out(text.slice(5) || "");
+    if (cmd === "clear") return out("");
+    return out(`'${cmd || ""}' is simulation mein allowed nahi hai. 'help' likho.`);
+  }
+  if (i === 11) {
+    const fn = (text || "my_function").replace(/[^A-Za-z0-9_]/g, "_");
+    return out(`# Python unit test\nimport unittest\n\nclass Test${fn} (unittest.TestCase):\n    def test_normal_case(self):\n        self.assertEqual(${fn}(2, 3), 5)  # apni expected value likho\n    def test_edge_case(self):\n        self.assertEqual(${fn}(0, 0), 0)\n\nif __name__ == "__main__":\n    unittest.main()\n\nQA checklist:\n[ ] Normal input  [ ] Khali input  [ ] Ghalat input\n[ ] Phone size  [ ] Slow internet  [ ] Refresh ke baad data`);
+  }
+  if (i === 12) {
+    if (!text) return out("Apna code paste karo, basic check kar dunga.");
+    const lines = text.split("\n").length;
+    const loops = (text.match(/\b(for|while)\b/g) || []).length;
+    const nested = /for[^\n]*\n[ \t]+for|while[^\n]*\n[ \t]+while/.test(text);
+    return out(`Lines: ${lines}\nLoops: ${loops}\nNested loops: ${nested ? "HAAN — ye aksar slow hota hai, data bara ho to khayal rakho" : "nahi mile"}\nTips: bar bar same calculation loop ke bahar rakho, bari list ke liye dictionary/set use karo, pehle measure karo phir optimize karo.`);
+  }
+  if (i === 13) return out("GIT CHEAT SHEET\ngit status — kya change hua\ngit add . — sab stage karo\ngit commit -m \"message\" — save point\ngit push — GitHub par bhejo\ngit pull — latest lao\n\n.gitignore mein ye rakho:\nnode_modules/\n.env\n__pycache__/\n*.log");
+  if (i === 14) return out("FREE DEPLOYMENT CHECKLIST\n[ ] index.html ready hai, koi secret code mein nahi\n[ ] GitHub repo public hai\n[ ] Settings → Pages → Deploy from a branch → main → /(root) → Save\n[ ] 1-2 minute baad link check karo\n[ ] Phone par bhi khol kar dekho\nBilling warning: GitHub Pages free hai, card nahi maangta. Jo service card maange, pehle ruk kar confirm karo.");
+  if (i === 15) {
+    const name = text || "My Project";
+    state.projects = state.projects || [];
+    if (!state.projects.includes(name)) state.projects.push(name);
+    save(); renderDetail();
+    return out(`PROJECT PLAN — ${name}\n\nMilestone 1: Sab se chhota working version\nMilestone 2: Design saaf karo, phone par test\nMilestone 3: Ek asal user ko dikhao, feedback lo\nMilestone 4: Online daalo, link share karo\n\nProject save ho gaya hai. Dashboard par count update ho gaya.`);
+  }
+  if (i === 16) {
+    const name = text || "My Project";
+    return out(`# ${name}\n\nEk line mein batao ye kya karta hai aur kis ke liye hai.\n\n## Features\n- Feature 1\n- Feature 2\n\n## Run karne ka tareeqa\n1. File download karo\n2. index.html browser mein kholo\n\n## Tech\nHTML, CSS, JavaScript\n\n## Author\nBINARYSPECTER9 — BINARYSPECTERPK`);
+  }
+  if (i === 17) return out("SETTINGS\nNeeche wale box mein apni Groq API key save karo — sirf is browser mein rehti hai, GitHub code mein kabhi nahi jati.\nKey hatani ho to Remove dabao.\nSab reset karna ho to /reset command use karo.");
+  if (i === 18) return out("BINARYSPECTER\nTeam: BINARYSPECTERPK\nFounder & Lead Developer: BINARYSPECTER9\nKaam: Software Engineering, AI Development, Defensive Cybersecurity\nTagline: Seen in binary. Feared in silence.\nVersion: ULTIMATE 1.0");
+  return out("Module select karo aur dobara try karo.");
+}
+async function askAI() {
+  const text = $("toolInput").value.trim();
+  const key = localStorage.getItem("bs_groq_key");
+  if (!text) return out("Pehle upar apna sawal ya kaam likho, phir Ask AI dabao.");
+  if (!key) return out("AI chat ke liye key chahiye.\n1) console.groq.com par free account banao\n2) API Keys se nayi key banao\n3) Neeche wale box mein paste karke Save Key dabao\nKey sirf tumhare browser mein save hogi. Chat mein kabhi mat bhejna.\nTab tak Run Tool wale offline tools chal rahe hain.");
+  out("AI soch raha hai...");
+  const system = "You are BINARYSPECTER, a software engineering, AI development and defensive cybersecurity assistant. Reply in Roman Urdu + English, concise, professional, beginner-friendly. Give complete runnable code when asked, with run steps. Prefer free no-billing solutions. Never invent test/deployment results. Security: defensive and authorized labs only; refuse credential theft, phishing, unauthorized access and malware. Current module: " + M[state.sel][0] + ". Current command: " + state.cmd + ".";
+  const models = ["openai/gpt-oss-120b", "llama-3.1-8b-instant"];
+  let lastErr = "";
+  for (const model of models) {
+    try {
+      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+        body: JSON.stringify({ model, messages: [{role:"system",content:system},{role:"user",content:text}], temperature: 0.5 })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.choices && data.choices[0]) return out(data.choices[0].message.content);
+      lastErr = (data.error && data.error.message) || ("HTTP " + res.status);
+      if (res.status === 401) break;
+    } catch (e) { lastErr = e.message; }
+  }
+  out("AI jawab nahi de saka: " + lastErr + "\nKey check karo ke sahi paste hui hai, aur internet on hai. Offline tools phir bhi chal rahe hain — Run Tool dabao.");
+}
+function runCommand(c) {
+  state.cmd = c; save(); renderCmds(); updateWork();
+  if (c === "/help") { state.sel = 1; }
+  else if (c === "/menu") { state.sel = 0; out(M.map((m,n) => String(n+1).padStart(2,"0") + "  " + m[0]).join("\n")); }
+  else if (c === "/status") { state.sel = 0; }
+  else if (c === "/reset") {
+    state = { sel: 0, cmd: "/menu", projects: [] }; q.value = ""; $("toolInput").value = "";
+    save(); renderCmds(); renderGrid(); renderDetail(); updateWork();
+    return out("Reset ho gaya. Projects saaf, dashboard fresh hai. (AI key mehfooz hai — hatani ho to Settings module se Remove karo.)");
+  }
+  renderGrid(); renderDetail(); updateWork();
+  if (c === "/help" || c === "/status") runTool();
+  else if (c !== "/menu") out(c + " ready hai. Workspace mein apna kaam likho, phir Run Tool (offline) ya Ask AI (key ke saath) dabao.");
+  document.getElementById("work").scrollIntoView({behavior:"smooth", block:"nearest"});
+  $("toolInput").focus();
+}
+$("runTool").onclick = runTool;
+$("askAI").onclick = askAI;
+$("copyOut").onclick = function () { copy($("toolOut").textContent, this); };
+$("saveKey").onclick = () => {
+  const k = $("groqKey").value.trim();
+  if (!k) return out("Pehle key paste karo, phir Save Key dabao.");
+  localStorage.setItem("bs_groq_key", k); $("groqKey").value = ""; updateWork();
+  out("Key save ho gayi — sirf is browser mein. Ab sawal likh kar Ask AI dabao.");
+};
+$("removeKey").onclick = () => { localStorage.removeItem("bs_groq_key"); updateWork(); out("Key hata di gayi hai is browser se."); };
+updateWork();
+
 q.addEventListener("input", renderGrid);
 renderCmds(); renderGrid(); renderDetail();
 </script>
