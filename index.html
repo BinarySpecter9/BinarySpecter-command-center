@@ -103,16 +103,6 @@
     <div class="brand"><div class="orb">B9</div><div><h1>BINARY<span>SPECTER</span></h1><div class="tag">Seen in binary. Feared in silence.</div></div></div>
     <div class="badge"><span class="dot"></span>SYSTEM ONLINE</div>
   </div>
-  <div class="sub">ULTIMATE COMMAND CENTER v1.3 — login required · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
-  <div class="stats">
-    <div class="stat"><b>19</b><small>MODULES</small></div>
-    <div class="stat"><b>10</b><small>COMMANDS</small></div>
-    <div class="stat"><b id="pcount">0</b><small>MY PROJECTS</small></div>
-    <div class="stat"><b>1.0</b><small>VERSION</small></div>
-  </div>
-  <input id="q" type="search" placeholder="Search modules... e.g. api, security, website, database" aria-label="Search modules">
-  <div class="cmds" id="cmds"></div>
-  <div class="grid" id="grid"></div>
   <div class="authbar" id="authBar">
     <button class="act" id="loginBtn">Google se Login</button>
     <span class="who" id="whoami">Login nahi hai — offline tools chal rahe hain, AI chat ke liye login karo.</span>
@@ -125,6 +115,16 @@
     <p class="hint" style="color:var(--mut);font-size:12.5px;margin:0 0 11px">Sirf tumhein dikhta hai. Kisi user ki limit barhao ya refresh karo.</p>
     <div id="adminBody">Loading...</div>
   </div>
+  <div class="sub">ULTIMATE COMMAND CENTER v1.4 — login required · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
+  <div class="stats">
+    <div class="stat"><b>19</b><small>MODULES</small></div>
+    <div class="stat"><b>10</b><small>COMMANDS</small></div>
+    <div class="stat"><b id="pcount">0</b><small>MY PROJECTS</small></div>
+    <div class="stat"><b>1.0</b><small>VERSION</small></div>
+  </div>
+  <input id="q" type="search" placeholder="Search modules... e.g. api, security, website, database" aria-label="Search modules">
+  <div class="cmds" id="cmds"></div>
+  <div class="grid" id="grid"></div>
   <div class="detail" id="detail"></div>
   <div class="work" id="work">
     <h2 id="workTitle">Workspace</h2>
@@ -392,8 +392,9 @@ try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catc
 
 async function loadProfile() {
   if (!sb || !currentUser) { currentProfile = null; renderAuth(); return; }
-  const { data } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
+  const { data, error } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
   currentProfile = data || null;
+  if (error) setTimeout(() => { $("limitText").textContent = "Profile load nahi hua: " + error.message; }, 50);
   renderAuth();
   if (currentProfile && currentProfile.is_admin) loadAdmin();
 }
