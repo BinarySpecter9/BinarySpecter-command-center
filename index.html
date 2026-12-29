@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BINARYSPECTER — Ultimate Command Center</title>
-<meta name="description" content="BINARYSPECTER Ultimate Command Center v1.0 — Software Engineering, AI Development and Defensive Cybersecurity.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f8cff'/%3E%3Cstop offset='1' stop-color='%239b5cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='26' font-weight='900' fill='white' text-anchor='middle'%3EB9%3C/text%3E%3C/svg%3E">
+<meta name="description" content="BINARYSPECTER Ultimate Command Center v1.6 — Software Engineering, AI Development and Defensive Cybersecurity.">
 <style>
   * { box-sizing: border-box; }
   body {
@@ -83,6 +84,16 @@
   .gatecard h1{margin:0;font-size:34px;letter-spacing:.5px}
   .gatecard p{color:var(--mut);font-size:13.5px;line-height:1.6}
   .gatecard button{width:100%;padding:14px;font-size:15px;margin-top:10px}
+
+  .adminwrap{overflow-x:auto}
+  .admin table{min-width:560px}
+  .out h3,.out h4{margin:12px 0 6px;color:#fff}
+  .out h3{font-size:16px}.out h4{font-size:14px}
+  .out ul{margin:6px 0;padding-left:20px}
+  .out code{background:rgba(255,255,255,.12);padding:1px 5px;border-radius:6px;font-size:12px}
+  .out pre{background:rgba(0,0,0,.45);border:1px solid var(--brd);border-radius:12px;padding:12px;overflow-x:auto;white-space:pre-wrap}
+  .out a{color:#8ab6ff}
+  .out hr{border:0;border-top:1px solid var(--brd);margin:12px 0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -105,7 +116,7 @@
   </div>
   <div class="authbar" id="authBar">
     <button class="act" id="loginBtn">Google se Login</button>
-    <span class="who" id="whoami">Login nahi hai — offline tools chal rahe hain, AI chat ke liye login karo.</span>
+    <span class="who" id="whoami">Login nahi hai — andar jaane ke liye Google se login karo.</span>
     <div class="meter" id="meterWrap" style="display:none"><i id="meterFill"></i></div>
     <span class="who" id="limitText"></span>
     <button class="act3" id="logoutBtn" style="display:none">Logout</button>
@@ -115,12 +126,12 @@
     <p class="hint" style="color:var(--mut);font-size:12.5px;margin:0 0 11px">Sirf tumhein dikhta hai. Kisi user ki limit barhao ya refresh karo.</p>
     <div id="adminBody">Loading...</div>
   </div>
-  <div class="sub">ULTIMATE COMMAND CENTER v1.5 — AI live · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
+  <div class="sub">ULTIMATE COMMAND CENTER v1.6 — AI live · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
   <div class="stats">
     <div class="stat"><b>19</b><small>MODULES</small></div>
     <div class="stat"><b>10</b><small>COMMANDS</small></div>
     <div class="stat"><b id="pcount">0</b><small>MY PROJECTS</small></div>
-    <div class="stat"><b>1.0</b><small>VERSION</small></div>
+    <div class="stat"><b>1.6</b><small>VERSION</small></div>
   </div>
   <input id="q" type="search" placeholder="Search modules... e.g. api, security, website, database" aria-label="Search modules">
   <div class="cmds" id="cmds"></div>
@@ -135,7 +146,7 @@
       <button class="act2" id="askAI">Ask AI</button>
       <button class="act2" id="copyOut">Copy Output</button>
     </div>
-    <div class="out" id="toolOut">Module ya command par click karo, phir yahan likh kar Run Tool ya Ask AI dabao. Offline tools bina key ke chalte hain.</div>
+    <div class="out" id="toolOut">Module ya command par click karo, phir yahan likh kar Run Tool ya Ask AI dabao.</div>
     <div class="aistatus" id="aiStatus"></div>
   </div>
 </div>
@@ -191,13 +202,12 @@ function renderGrid() {
 function renderDetail() {
   const m = M[state.sel] || M[0], prompt = m[2];
   document.getElementById("pcount").textContent = (state.projects || []).length;
-  detail.innerHTML = `<h2>${esc(m[0])}</h2><p>${esc(m[1])}</p><div class="prompt">${esc(prompt)}</div>
-    <div class="row"><button class="act" id="cp">Copy Prompt</button><button class="act2" id="add">+ Add as Project</button><button class="act3" id="rst">Reset</button></div>
+  detail.innerHTML = `<h2>${esc(m[0])}</h2><p>${esc(m[1])}</p>
+    <div class="row"><button class="act2" id="add">+ Add as Project</button><button class="act3" id="rst">Reset</button></div>
     <div class="proj">${(state.projects && state.projects.length)
       ? "<span>My Projects:</span><br>" + state.projects.map((p,i) => (i+1) + ". " + esc(p)).join("<br>")
       : "Abhi koi project add nahi. Module select karke '+ Add as Project' dabao."}</div>
-    <p style="margin-top:8px">Next step: prompt copy karke apne AI assistant ko bhejo, apni detail add karo. Secrets kabhi frontend mein nahi, security sirf authorized systems par.</p>`;
-  document.getElementById("cp").onclick = function () { copy(prompt, this); };
+    <p style="margin-top:8px">Neeche Workspace mein apna kaam likho, phir Run Tool ya Ask AI dabao. Secrets kabhi frontend mein nahi, security sirf authorized systems par.</p>`;
   document.getElementById("add").onclick = () => { state.projects = state.projects || []; if (!state.projects.includes(m[0])) state.projects.push(m[0]); save(); renderDetail(); };
   document.getElementById("rst").onclick = () => { state = { sel: 0, cmd: "/menu", projects: [] }; q.value = ""; save(); renderCmds(); renderGrid(); renderDetail(); };
 }
@@ -250,7 +260,7 @@ function subnetCalc(text) {
 }
 function runTool() {
   const text = $("toolInput").value.trim(), low = text.toLowerCase(), i = state.sel;
-  if (i === 0) return out(`BINARYSPECTER STATUS\nModules: 19 · Commands: 10 · Version: 1.0\nSaved projects: ${(state.projects||[]).length}${state.projects&&state.projects.length ? "\n" + state.projects.map((p,n)=>(n+1)+". "+p).join("\n") : ""}\nAI: backend (key site par nahi hai)\nNext best action: Code Lab mein pehla chhota project banao.`);
+  if (i === 0) return out(`BINARYSPECTER STATUS\nModules: 19 · Commands: 10 · Version: 1.6\nSaved projects: ${(state.projects||[]).length}${state.projects&&state.projects.length ? "\n" + state.projects.map((p,n)=>(n+1)+". "+p).join("\n") : ""}\nAI: backend (key site par nahi hai)\nNext best action: Code Lab mein pehla chhota project banao.`);
   if (i === 1) return out("COMMANDS\n/help — madad\n/menu — modules list\n/code — code banao\n/debug — error fix karo\n/explain — samjhao\n/optimize — fast karo\n/review — code check karo\n/build — poora project/plan banao\n/status — system status\n/reset — sab reset\n\nCommand par click karo, phir Workspace mein likh kar Ask AI ya Run Tool dabao.");
   if (i === 2) {
     if (low.includes("password")) return out("# Python password generator\nimport secrets, string\nchars = string.ascii_letters + string.digits + '!@#$%^&*'\npassword = ''.join(secrets.choice(chars) for _ in range(16))\nprint(password)\n\nRun: py password.py");
@@ -331,9 +341,33 @@ function runTool() {
     return out(`# ${name}\n\nEk line mein batao ye kya karta hai aur kis ke liye hai.\n\n## Features\n- Feature 1\n- Feature 2\n\n## Run karne ka tareeqa\n1. File download karo\n2. index.html browser mein kholo\n\n## Tech\nHTML, CSS, JavaScript\n\n## Author\nBINARYSPECTER9 — BINARYSPECTERPK`);
   }
   if (i === 17) return out("SETTINGS\nAccount: " + ((window.currentUserEmail)||"login nahi") + "\nFree limit: 10,000 tokens/month.\nSab reset karna ho to /reset command use karo.");
-  if (i === 18) return out("BINARYSPECTER\nTeam: BINARYSPECTERPK\nFounder & Lead Developer: BINARYSPECTER9\nKaam: Software Engineering, AI Development, Defensive Cybersecurity\nTagline: Seen in binary. Feared in silence.\nVersion: ULTIMATE 1.0");
+  if (i === 18) return out("BINARYSPECTER\nTeam: BINARYSPECTERPK\nFounder & Lead Developer: BINARYSPECTER9\nKaam: Software Engineering, AI Development, Defensive Cybersecurity\nTagline: Seen in binary. Feared in silence.\nVersion: ULTIMATE 1.6");
   return out("Module select karo aur dobara try karo.");
 }
+
+function renderMD(t) {
+  const blocks = String(t).split(/```/);
+  return blocks.map((b, i) => {
+    if (i % 2 === 1) return "<pre>" + esc(b.replace(/^[a-zA-Z]+\n/, "")) + "</pre>";
+    return b.split("\n").map(line => {
+      let l = esc(line.trim());
+      if (!l) return "";
+      if (/^---+$/.test(l)) return "<hr>";
+      l = l.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+           .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>")
+           .replace(/`([^`]+)`/g, "<code>$1</code>")
+           .replace(/&lt;(https?:\/\/[^&]+?)&gt;/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+           .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      if (/^#{1,3}\s/.test(l)) return "<h3>" + l.replace(/^#{1,3}\s/, "") + "</h3>";
+      if (/^#{4,6}\s/.test(l)) return "<h4>" + l.replace(/^#{4,6}\s/, "") + "</h4>";
+      if (/^[-*]\s/.test(l)) return "<ul><li>" + l.replace(/^[-*]\s/, "") + "</li></ul>";
+      if (/^\d+[.)]\s/.test(l)) return "<ul><li>" + l + "</li></ul>";
+      return "<div>" + l + "</div>";
+    }).join("");
+  }).join("");
+}
+function outMD(t) { $("toolOut").innerHTML = renderMD(t); }
+
 async function askAI() {
   const text = $("toolInput").value.trim();
   if (!text) return out("Pehle upar apna sawal ya kaam likho, phir Ask AI dabao.");
@@ -350,7 +384,7 @@ async function askAI() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.reply) {
-        out(data.reply + (typeof data.remaining === "number" ? "\n\n— Baqi tokens is mahine: " + data.remaining.toLocaleString() : ""));
+        outMD(data.reply + (typeof data.remaining === "number" ? "\n\n— Baqi tokens is mahine: " + data.remaining.toLocaleString() : ""));
         loadProfile();
         return;
       }
@@ -379,7 +413,7 @@ function runCommand(c) {
 }
 $("runTool").onclick = runTool;
 $("askAI").onclick = askAI;
-$("copyOut").onclick = function () { copy($("toolOut").textContent, this); };
+$("copyOut").onclick = function () { copy($("toolOut").innerText, this); };
 updateWork();
 
 
@@ -406,7 +440,7 @@ function renderAuth() {
   $("logoutBtn").style.display = logged ? "" : "none";
   $("whoami").textContent = logged
     ? "Login: " + (currentUser.email || "") + (currentProfile && currentProfile.is_admin ? " (Admin)" : "")
-    : "Login nahi hai — offline tools chal rahe hain, AI chat ke liye login karo.";
+    : "Login nahi hai — andar jaane ke liye Google se login karo.";
   if (logged && currentProfile) {
     const used = currentProfile.tokens_used || 0, limit = currentProfile.token_limit || 10000;
     $("meterWrap").style.display = "";
@@ -423,12 +457,12 @@ function renderAuth() {
 async function loadAdmin() {
   const { data, error } = await sb.from("profiles").select("*").order("created_at");
   if (error) { $("adminBody").textContent = "Admin data nahi aaya: " + error.message + " (schema v2 SQL run kiya tha?)"; return; }
-  $("adminBody").innerHTML = "<table><tr><th>User</th><th>Plan</th><th>Used / Limit</th><th>Nayi limit</th><th></th></tr>" +
+  $("adminBody").innerHTML = "<div class=\"adminwrap\"><table><tr><th>User</th><th>Plan</th><th>Used / Limit</th><th>Nayi limit</th><th></th></tr>" +
     data.map(u => `<tr><td>${esc(u.email || u.id)}${u.is_admin ? " (Admin)" : ""}</td><td>${esc(u.plan)}</td>` +
       `<td>${(u.tokens_used||0).toLocaleString()} / ${(u.token_limit||0).toLocaleString()}</td>` +
       `<td><input type="number" id="lim-${u.id}" value="${u.token_limit}"></td>` +
       `<td><button class="act2" data-set="${u.id}">Set</button> <button class="act3" data-ref="${u.id}">Refresh</button></td></tr>`).join("") +
-    "</table>";
+    "</table></div>";
   $("adminBody").querySelectorAll("[data-set]").forEach(b => b.onclick = async () => {
     const v = parseInt(document.getElementById("lim-" + b.dataset.set).value, 10);
     const { error } = await sb.rpc("admin_set_limit", { p_user: b.dataset.set, p_limit: v });
