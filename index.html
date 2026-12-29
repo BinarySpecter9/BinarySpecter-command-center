@@ -77,16 +77,33 @@
   .admin td,.admin th{padding:7px 6px;border-bottom:1px solid var(--brd);text-align:left;color:var(--txt)}
   .admin input{width:90px;padding:6px 8px;border-radius:8px}
   .admin button{padding:6px 10px;border-radius:8px;font-size:11.5px}
+
+  .gate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(900px 500px at 20% 0%,rgba(79,140,255,.35),transparent 60%),radial-gradient(800px 500px at 90% 100%,rgba(155,92,255,.35),transparent 60%),#070b24}
+  .gatecard{max-width:420px;width:100%;text-align:center;background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.04));border:1px solid var(--brd);border-radius:26px;padding:34px 26px;backdrop-filter:blur(14px)}
+  .gatecard h1{margin:0;font-size:34px;letter-spacing:.5px}
+  .gatecard p{color:var(--mut);font-size:13.5px;line-height:1.6}
+  .gatecard button{width:100%;padding:14px;font-size:15px;margin-top:10px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+<div class="gate" id="loginGate">
+  <div class="gatecard">
+    <div class="pill" style="display:inline-block">SYSTEM ONLINE</div>
+    <h1>BINARYSPECTER</h1>
+    <p>ULTIMATE COMMAND CENTER<br>Seen in binary. Feared in silence.</p>
+    <p>Andar jaane ke liye login karo. Har user ko mahine ke <b>10,000 tokens free</b> milte hain. Koi API key nahi chahiye.</p>
+    <button class="act" id="gateLogin">Google se Login / Signup</button>
+    <p id="gateMsg" style="min-height:18px"></p>
+  </div>
+</div>
+
 <div class="bs">
   <div class="top">
     <div class="brand"><div class="orb">B9</div><div><h1>BINARY<span>SPECTER</span></h1><div class="tag">Seen in binary. Feared in silence.</div></div></div>
     <div class="badge"><span class="dot"></span>SYSTEM ONLINE</div>
   </div>
-  <div class="sub">ULTIMATE COMMAND CENTER v1.2 — login + limit + admin · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
+  <div class="sub">ULTIMATE COMMAND CENTER v1.3 — login required · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
   <div class="stats">
     <div class="stat"><b>19</b><small>MODULES</small></div>
     <div class="stat"><b>10</b><small>COMMANDS</small></div>
@@ -119,11 +136,6 @@
       <button class="act2" id="copyOut">Copy Output</button>
     </div>
     <div class="out" id="toolOut">Module ya command par click karo, phir yahan likh kar Run Tool ya Ask AI dabao. Offline tools bina key ke chalte hain.</div>
-    <div class="keyrow">
-      <input id="groqKey" type="password" placeholder="Groq API key (sirf tumhare browser mein save hogi)" autocomplete="off">
-      <button class="act2" id="saveKey">Save Key</button>
-      <button class="act3" id="removeKey">Remove</button>
-    </div>
     <div class="aistatus" id="aiStatus"></div>
   </div>
 </div>
@@ -209,7 +221,7 @@ const HINTS = [
  "Run Tool dabao — free deployment checklist milegi.",
  "Project ka naam likho — milestone plan bane ga aur project save ho jayega.",
  "Project ka naam aur ek line description likho — README bane ga.",
- "Neeche apni Groq API key save karo. Key sirf is browser mein rehti hai, code mein nahi.",
+ "Run Tool dabao — account aur limit ki maloomat milegi.",
  "Run Tool dabao — BINARYSPECTER ke baare mein maloomat milegi."
 ];
 const $ = id => document.getElementById(id);
@@ -217,10 +229,7 @@ function out(t) { $("toolOut").textContent = t; }
 function updateWork() {
   $("workTitle").textContent = "Workspace — " + M[state.sel][0] + "  ·  " + state.cmd;
   $("workHint").textContent = HINTS[state.sel];
-  const hasKey = !!localStorage.getItem("bs_groq_key");
-  $("aiStatus").textContent = hasKey
-    ? "AI: key saved hai is browser mein. Ask AI chalega."
-    : "AI: key nahi hai. Offline tools chalenge; AI chat ke liye neeche apni free Groq key save karo (console.groq.com se milti hai). Key chat mein kabhi mat bhejna.";
+  $("aiStatus").textContent = "AI chat backend se chalta hai, koi key nahi chahiye. Har user: 10,000 tokens/month free.";
 }
 function genPassword(len) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*";
@@ -241,7 +250,7 @@ function subnetCalc(text) {
 }
 function runTool() {
   const text = $("toolInput").value.trim(), low = text.toLowerCase(), i = state.sel;
-  if (i === 0) return out(`BINARYSPECTER STATUS\nModules: 19 · Commands: 10 · Version: 1.0\nSaved projects: ${(state.projects||[]).length}${state.projects&&state.projects.length ? "\n" + state.projects.map((p,n)=>(n+1)+". "+p).join("\n") : ""}\nAI key: ${localStorage.getItem("bs_groq_key") ? "saved" : "not saved"}\nNext best action: Code Lab mein pehla chhota project banao.`);
+  if (i === 0) return out(`BINARYSPECTER STATUS\nModules: 19 · Commands: 10 · Version: 1.0\nSaved projects: ${(state.projects||[]).length}${state.projects&&state.projects.length ? "\n" + state.projects.map((p,n)=>(n+1)+". "+p).join("\n") : ""}\nAI: backend (key site par nahi hai)\nNext best action: Code Lab mein pehla chhota project banao.`);
   if (i === 1) return out("COMMANDS\n/help — madad\n/menu — modules list\n/code — code banao\n/debug — error fix karo\n/explain — samjhao\n/optimize — fast karo\n/review — code check karo\n/build — poora project/plan banao\n/status — system status\n/reset — sab reset\n\nCommand par click karo, phir Workspace mein likh kar Ask AI ya Run Tool dabao.");
   if (i === 2) {
     if (low.includes("password")) return out("# Python password generator\nimport secrets, string\nchars = string.ascii_letters + string.digits + '!@#$%^&*'\npassword = ''.join(secrets.choice(chars) for _ in range(16))\nprint(password)\n\nRun: py password.py");
@@ -321,13 +330,12 @@ function runTool() {
     const name = text || "My Project";
     return out(`# ${name}\n\nEk line mein batao ye kya karta hai aur kis ke liye hai.\n\n## Features\n- Feature 1\n- Feature 2\n\n## Run karne ka tareeqa\n1. File download karo\n2. index.html browser mein kholo\n\n## Tech\nHTML, CSS, JavaScript\n\n## Author\nBINARYSPECTER9 — BINARYSPECTERPK`);
   }
-  if (i === 17) return out("SETTINGS\nNeeche wale box mein apni Groq API key save karo — sirf is browser mein rehti hai, GitHub code mein kabhi nahi jati.\nKey hatani ho to Remove dabao.\nSab reset karna ho to /reset command use karo.");
+  if (i === 17) return out("SETTINGS\nAccount: " + ((window.currentUserEmail)||"login nahi") + "\nFree limit: 10,000 tokens/month.\nSab reset karna ho to /reset command use karo.");
   if (i === 18) return out("BINARYSPECTER\nTeam: BINARYSPECTERPK\nFounder & Lead Developer: BINARYSPECTER9\nKaam: Software Engineering, AI Development, Defensive Cybersecurity\nTagline: Seen in binary. Feared in silence.\nVersion: ULTIMATE 1.0");
   return out("Module select karo aur dobara try karo.");
 }
 async function askAI() {
   const text = $("toolInput").value.trim();
-  const key = localStorage.getItem("bs_groq_key");
   if (!text) return out("Pehle upar apna sawal ya kaam likho, phir Ask AI dabao.");
   if (WORKER_URL) {
     if (!currentUser) return out("AI chat ke liye pehle upar Google se login karo. Har user ko mahine ke 10,000 tokens free milte hain.");
@@ -351,25 +359,7 @@ async function askAI() {
       return out("Backend se rabta nahi hua: " + e.message);
     }
   }
-  if (!key) return out("AI chat ke liye key chahiye.\n1) console.groq.com par free account banao\n2) API Keys se nayi key banao\n3) Neeche wale box mein paste karke Save Key dabao\nKey sirf tumhare browser mein save hogi. Chat mein kabhi mat bhejna.\nTab tak Run Tool wale offline tools chal rahe hain.");
-  out("AI soch raha hai...");
-  const system = "You are BINARYSPECTER, a software engineering, AI development and defensive cybersecurity assistant. Reply in Roman Urdu + English, concise, professional, beginner-friendly. Give complete runnable code when asked, with run steps. Prefer free no-billing solutions. Never invent test/deployment results. Security: defensive and authorized labs only; refuse credential theft, phishing, unauthorized access and malware. Current module: " + M[state.sel][0] + ". Current command: " + state.cmd + ".";
-  const models = ["openai/gpt-oss-120b", "llama-3.1-8b-instant"];
-  let lastErr = "";
-  for (const model of models) {
-    try {
-      const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
-        body: JSON.stringify({ model, messages: [{role:"system",content:system},{role:"user",content:text}], temperature: 0.5 })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.choices && data.choices[0]) return out(data.choices[0].message.content);
-      lastErr = (data.error && data.error.message) || ("HTTP " + res.status);
-      if (res.status === 401) break;
-    } catch (e) { lastErr = e.message; }
-  }
-  out("AI jawab nahi de saka: " + lastErr + "\nKey check karo ke sahi paste hui hai, aur internet on hai. Offline tools phir bhi chal rahe hain — Run Tool dabao.");
+  return out("AI backend abhi setup ho raha hai. Offline tools chal rahe hain — Run Tool dabao. Backend lagte hi Ask AI yahin chalega, koi key nahi chahiye hogi.");
 }
 function runCommand(c) {
   state.cmd = c; save(); renderCmds(); updateWork();
@@ -379,24 +369,17 @@ function runCommand(c) {
   else if (c === "/reset") {
     state = { sel: 0, cmd: "/menu", projects: [] }; q.value = ""; $("toolInput").value = "";
     save(); renderCmds(); renderGrid(); renderDetail(); updateWork();
-    return out("Reset ho gaya. Projects saaf, dashboard fresh hai. (AI key mehfooz hai — hatani ho to Settings module se Remove karo.)");
+    return out("Reset ho gaya. Projects saaf, dashboard fresh hai. (Login mehfooz hai.)");
   }
   renderGrid(); renderDetail(); updateWork();
   if (c === "/help" || c === "/status") runTool();
-  else if (c !== "/menu") out(c + " ready hai. Workspace mein apna kaam likho, phir Run Tool (offline) ya Ask AI (key ke saath) dabao.");
+  else if (c !== "/menu") out(c + " ready hai. Workspace mein apna kaam likho, phir Run Tool (offline) ya Ask AI dabao.");
   document.getElementById("work").scrollIntoView({behavior:"smooth", block:"nearest"});
   $("toolInput").focus();
 }
 $("runTool").onclick = runTool;
 $("askAI").onclick = askAI;
 $("copyOut").onclick = function () { copy($("toolOut").textContent, this); };
-$("saveKey").onclick = () => {
-  const k = $("groqKey").value.trim();
-  if (!k) return out("Pehle key paste karo, phir Save Key dabao.");
-  localStorage.setItem("bs_groq_key", k); $("groqKey").value = ""; updateWork();
-  out("Key save ho gayi — sirf is browser mein. Ab sawal likh kar Ask AI dabao.");
-};
-$("removeKey").onclick = () => { localStorage.removeItem("bs_groq_key"); updateWork(); out("Key hata di gayi hai is browser se."); };
 updateWork();
 
 
@@ -416,6 +399,8 @@ async function loadProfile() {
 }
 function renderAuth() {
   const logged = !!currentUser;
+  window.currentUserEmail = logged ? currentUser.email : null;
+  $("loginGate").style.display = logged ? "none" : "flex";
   $("loginBtn").style.display = logged ? "none" : "";
   $("logoutBtn").style.display = logged ? "" : "none";
   $("whoami").textContent = logged
@@ -455,14 +440,16 @@ async function loadAdmin() {
     loadAdmin(); loadProfile();
   });
 }
-$("loginBtn").onclick = async () => {
+async function doLogin() {
   if (!sb) return out("Login system load nahi hua. Internet check karke page refresh karo.");
   const { error } = await sb.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: window.location.origin + window.location.pathname }
   });
-  if (error) out("Google login shuru nahi hua: " + error.message + "\nAgar 'provider is not enabled' aaye to Supabase mein Google provider on karna baqi hai.");
-};
+  if (error) { $("gateMsg").textContent = "Login shuru nahi hua: " + error.message; out("Google login shuru nahi hua: " + error.message); }
+}
+$("loginBtn").onclick = doLogin;
+$("gateLogin").onclick = doLogin;
 $("logoutBtn").onclick = async () => { if (sb) await sb.auth.signOut(); };
 if (sb) {
   sb.auth.getSession().then(({ data }) => {
