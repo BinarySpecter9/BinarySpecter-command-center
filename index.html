@@ -67,7 +67,18 @@
   .keyrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .keyrow input{flex:1;min-width:200px}
   .aistatus{font-size:11.5px;color:var(--mut);margin-top:8px}
+
+  .authbar{margin-top:14px;background:linear-gradient(150deg,rgba(255,255,255,.09),rgba(255,255,255,.04));border:1px solid var(--brd);border-radius:22px;padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .authbar .who{font-size:12.5px;color:var(--mut)}
+  .meter{flex:1;min-width:160px;height:10px;background:rgba(4,8,28,.7);border:1px solid var(--brd);border-radius:99px;overflow:hidden}
+  .meter i{display:block;height:100%;background:linear-gradient(90deg,#4f8cff,#9b5cff);width:0%}
+  .admin{margin-top:14px;background:linear-gradient(150deg,rgba(255,190,80,.12),rgba(255,120,80,.06));border:1px solid rgba(255,190,80,.45);border-radius:22px;padding:16px;display:none}
+  .admin table{width:100%;border-collapse:collapse;font-size:12px}
+  .admin td,.admin th{padding:7px 6px;border-bottom:1px solid var(--brd);text-align:left;color:var(--txt)}
+  .admin input{width:90px;padding:6px 8px;border-radius:8px}
+  .admin button{padding:6px 10px;border-radius:8px;font-size:11.5px}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div class="bs">
@@ -75,7 +86,7 @@
     <div class="brand"><div class="orb">B9</div><div><h1>BINARY<span>SPECTER</span></h1><div class="tag">Seen in binary. Feared in silence.</div></div></div>
     <div class="badge"><span class="dot"></span>SYSTEM ONLINE</div>
   </div>
-  <div class="sub">ULTIMATE COMMAND CENTER v1.1 — tools + AI chat · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
+  <div class="sub">ULTIMATE COMMAND CENTER v1.2 — login + limit + admin · BINARYSPECTERPK · Founder &amp; Lead Developer — BINARYSPECTER9<br>Software Engineering · AI Development · Defensive Cybersecurity</div>
   <div class="stats">
     <div class="stat"><b>19</b><small>MODULES</small></div>
     <div class="stat"><b>10</b><small>COMMANDS</small></div>
@@ -85,6 +96,18 @@
   <input id="q" type="search" placeholder="Search modules... e.g. api, security, website, database" aria-label="Search modules">
   <div class="cmds" id="cmds"></div>
   <div class="grid" id="grid"></div>
+  <div class="authbar" id="authBar">
+    <button class="act" id="loginBtn">Google se Login</button>
+    <span class="who" id="whoami">Login nahi hai — offline tools chal rahe hain, AI chat ke liye login karo.</span>
+    <div class="meter" id="meterWrap" style="display:none"><i id="meterFill"></i></div>
+    <span class="who" id="limitText"></span>
+    <button class="act3" id="logoutBtn" style="display:none">Logout</button>
+  </div>
+  <div class="admin" id="adminPanel">
+    <h2 style="margin:0 0 4px;font-size:17px">Admin Panel</h2>
+    <p class="hint" style="color:var(--mut);font-size:12.5px;margin:0 0 11px">Sirf tumhein dikhta hai. Kisi user ki limit barhao ya refresh karo.</p>
+    <div id="adminBody">Loading...</div>
+  </div>
   <div class="detail" id="detail"></div>
   <div class="work" id="work">
     <h2 id="workTitle">Workspace</h2>
@@ -306,6 +329,28 @@ async function askAI() {
   const text = $("toolInput").value.trim();
   const key = localStorage.getItem("bs_groq_key");
   if (!text) return out("Pehle upar apna sawal ya kaam likho, phir Ask AI dabao.");
+  if (WORKER_URL) {
+    if (!currentUser) return out("AI chat ke liye pehle upar Google se login karo. Har user ko mahine ke 10,000 tokens free milte hain.");
+    out("AI soch raha hai...");
+    try {
+      const { data: sess } = await sb.auth.getSession();
+      const token = sess.session ? sess.session.access_token : "";
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ text, module: M[state.sel][0], command: state.cmd })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.reply) {
+        out(data.reply + (typeof data.remaining === "number" ? "\n\n— Baqi tokens is mahine: " + data.remaining.toLocaleString() : ""));
+        loadProfile();
+        return;
+      }
+      return out("AI jawab nahi de saka: " + (data.error || ("HTTP " + res.status)));
+    } catch (e) {
+      return out("Backend se rabta nahi hua: " + e.message);
+    }
+  }
   if (!key) return out("AI chat ke liye key chahiye.\n1) console.groq.com par free account banao\n2) API Keys se nayi key banao\n3) Neeche wale box mein paste karke Save Key dabao\nKey sirf tumhare browser mein save hogi. Chat mein kabhi mat bhejna.\nTab tak Run Tool wale offline tools chal rahe hain.");
   out("AI soch raha hai...");
   const system = "You are BINARYSPECTER, a software engineering, AI development and defensive cybersecurity assistant. Reply in Roman Urdu + English, concise, professional, beginner-friendly. Give complete runnable code when asked, with run steps. Prefer free no-billing solutions. Never invent test/deployment results. Security: defensive and authorized labs only; refuse credential theft, phishing, unauthorized access and malware. Current module: " + M[state.sel][0] + ". Current command: " + state.cmd + ".";
@@ -353,6 +398,82 @@ $("saveKey").onclick = () => {
 };
 $("removeKey").onclick = () => { localStorage.removeItem("bs_groq_key"); updateWork(); out("Key hata di gayi hai is browser se."); };
 updateWork();
+
+
+// ---------- Login + limit + admin (v1.2) ----------
+const SUPABASE_URL = "https://lvxpnuujxlacjyifzxsv.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_gqO3tEJsVLoXwerAtP2MmQ_Ps78CJFO";
+const WORKER_URL = ""; // Cloudflare Worker deploy hone ke baad yahan URL aayega
+let sb = null, currentUser = null, currentProfile = null;
+try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) { sb = null; }
+
+async function loadProfile() {
+  if (!sb || !currentUser) { currentProfile = null; renderAuth(); return; }
+  const { data } = await sb.from("profiles").select("*").eq("id", currentUser.id).single();
+  currentProfile = data || null;
+  renderAuth();
+  if (currentProfile && currentProfile.is_admin) loadAdmin();
+}
+function renderAuth() {
+  const logged = !!currentUser;
+  $("loginBtn").style.display = logged ? "none" : "";
+  $("logoutBtn").style.display = logged ? "" : "none";
+  $("whoami").textContent = logged
+    ? "Login: " + (currentUser.email || "") + (currentProfile && currentProfile.is_admin ? " (Admin)" : "")
+    : "Login nahi hai — offline tools chal rahe hain, AI chat ke liye login karo.";
+  if (logged && currentProfile) {
+    const used = currentProfile.tokens_used || 0, limit = currentProfile.token_limit || 10000;
+    $("meterWrap").style.display = "";
+    $("meterFill").style.width = Math.min(100, Math.round(used / limit * 100)) + "%";
+    $("limitText").textContent = currentProfile.is_admin
+      ? "Admin — limit nahi hai"
+      : "Is mahine: " + used.toLocaleString() + " / " + limit.toLocaleString() + " tokens";
+  } else {
+    $("meterWrap").style.display = "none";
+    $("limitText").textContent = "";
+  }
+  $("adminPanel").style.display = (currentProfile && currentProfile.is_admin) ? "block" : "none";
+}
+async function loadAdmin() {
+  const { data, error } = await sb.from("profiles").select("*").order("created_at");
+  if (error) { $("adminBody").textContent = "Admin data nahi aaya: " + error.message + " (schema v2 SQL run kiya tha?)"; return; }
+  $("adminBody").innerHTML = "<table><tr><th>User</th><th>Plan</th><th>Used / Limit</th><th>Nayi limit</th><th></th></tr>" +
+    data.map(u => `<tr><td>${esc(u.email || u.id)}${u.is_admin ? " (Admin)" : ""}</td><td>${esc(u.plan)}</td>` +
+      `<td>${(u.tokens_used||0).toLocaleString()} / ${(u.token_limit||0).toLocaleString()}</td>` +
+      `<td><input type="number" id="lim-${u.id}" value="${u.token_limit}"></td>` +
+      `<td><button class="act2" data-set="${u.id}">Set</button> <button class="act3" data-ref="${u.id}">Refresh</button></td></tr>`).join("") +
+    "</table>";
+  $("adminBody").querySelectorAll("[data-set]").forEach(b => b.onclick = async () => {
+    const v = parseInt(document.getElementById("lim-" + b.dataset.set).value, 10);
+    const { error } = await sb.rpc("admin_set_limit", { p_user: b.dataset.set, p_limit: v });
+    out(error ? "Limit set nahi hui: " + error.message : "Limit set ho gayi: " + v.toLocaleString() + " tokens/month.");
+    loadAdmin(); loadProfile();
+  });
+  $("adminBody").querySelectorAll("[data-ref]").forEach(b => b.onclick = async () => {
+    const { error } = await sb.rpc("admin_refresh_limit", { p_user: b.dataset.ref });
+    out(error ? "Refresh nahi hua: " + error.message : "Limit refresh ho gayi, used zero kar diya.");
+    loadAdmin(); loadProfile();
+  });
+}
+$("loginBtn").onclick = async () => {
+  if (!sb) return out("Login system load nahi hua. Internet check karke page refresh karo.");
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + window.location.pathname }
+  });
+  if (error) out("Google login shuru nahi hua: " + error.message + "\nAgar 'provider is not enabled' aaye to Supabase mein Google provider on karna baqi hai.");
+};
+$("logoutBtn").onclick = async () => { if (sb) await sb.auth.signOut(); };
+if (sb) {
+  sb.auth.getSession().then(({ data }) => {
+    currentUser = data.session ? data.session.user : null;
+    loadProfile();
+  });
+  sb.auth.onAuthStateChange((_e, session) => {
+    currentUser = session ? session.user : null;
+    loadProfile();
+  });
+}
 
 q.addEventListener("input", renderGrid);
 renderCmds(); renderGrid(); renderDetail();
